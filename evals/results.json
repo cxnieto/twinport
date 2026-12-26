@@ -1,0 +1,138 @@
+[
+ {
+  "break": "no length limit",
+  "found": false,
+  "seconds": 58.1
+ },
+ {
+  "break": "limit off by one",
+  "found": true,
+  "seconds": 28.4,
+  "steps": 4,
+  "says": "location: 'feed.php' became 'create_tuit.php'"
+ },
+ {
+  "break": "anyone can delete any post",
+  "found": false,
+  "seconds": 57.4
+ },
+ {
+  "break": "oldest first",
+  "found": true,
+  "seconds": 1.8,
+  "steps": 2,
+  "says": "page: only in the old one: text Segundo <tuit>"
+ },
+ {
+  "break": "my feed shows everyone",
+  "found": true,
+  "seconds": 2.6,
+  "steps": 4,
+  "says": "page: only in the new one: <div> <div>"
+ },
+ {
+  "break": "text is not escaped",
+  "found": true,
+  "seconds": 1.7,
+  "steps": 2,
+  "says": "page: only in the old one: text Segundo <tuit>"
+ },
+ {
+  "break": "text is not trimmed",
+  "found": true,
+  "seconds": 5.4,
+  "steps": 5,
+  "says": "location: 'create_tuit.php' became 'feed.php'"
+ },
+ {
+  "break": "unicode spaces are trimmed",
+  "found": true,
+  "seconds": 32.7,
+  "steps": 6,
+  "says": "location: 'feed.php' became 'create_tuit.php'"
+ },
+ {
+  "break": "'0' is a valid post",
+  "found": true,
+  "seconds": 9.0,
+  "steps": 4,
+  "says": "location: 'register.php?error=empty' became 'feed.php'"
+ },
+ {
+  "break": "form tokens are not checked",
+  "found": true,
+  "seconds": 5.7,
+  "steps": 5,
+  "says": "status: 403 became 302"
+ },
+ {
+  "break": "login accepts any password",
+  "found": true,
+  "seconds": 3.6,
+  "steps": 2,
+  "says": "location: 'index.php?error=1' became 'feed.php'"
+ },
+ {
+  "break": "names are case-sensitive at login",
+  "found": true,
+  "seconds": 22.5,
+  "steps": 3,
+  "says": "location: 'feed.php' became 'index.php?error=1'"
+ },
+ {
+  "break": "duplicate names crash",
+  "found": true,
+  "seconds": 15.3,
+  "steps": 3,
+  "says": "status: 302 became 500"
+ },
+ {
+  "break": "long passwords crash",
+  "found": true,
+  "seconds": 2.2,
+  "steps": 3,
+  "says": "status: 302 became 500"
+ },
+ {
+  "break": "logout does nothing",
+  "found": true,
+  "seconds": 4.0,
+  "steps": 4,
+  "says": "status: 200 became 302"
+ },
+ {
+  "break": "signed-in people see the login page",
+  "found": true,
+  "seconds": 12.4,
+  "steps": 3,
+  "says": "status: 302 became 200"
+ },
+ {
+  "break": "register does not sign in",
+  "found": true,
+  "seconds": 2.3,
+  "steps": 3,
+  "says": "page: only in the old one: <a> @href create_tuit.php"
+ },
+ {
+  "break": "wrong message for a mismatch",
+  "found": true,
+  "seconds": 21.1,
+  "steps": 3,
+  "says": "page: only in the old one: text Las contraseñas no coinciden."
+ },
+ {
+  "break": "delete button on every post",
+  "found": true,
+  "seconds": 2.4,
+  "steps": 3,
+  "says": "page: only in the new one: <form> <form>"
+ },
+ {
+  "break": "menu hides My feed",
+  "found": true,
+  "seconds": 2.4,
+  "steps": 3,
+  "says": "page: only in the old one: </a> </a>"
+ }
+]

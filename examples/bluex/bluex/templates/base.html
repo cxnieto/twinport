@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>BlueX</title>
+    <link rel="stylesheet" href="Style/style.css">
+</head>
+<body>
+    <header>
+        <nav>
+            <a class="brand" href="feed.php">Blue<span class="brand-x">X</span></a>
+            <div class="nav-links">
+                <a href="feed.php">Feed</a>
+                {% if session.user_id %}
+                <a href="create_tuit.php">Crear Tuit</a>
+                <a href="my_feed.php">My feed</a>
+                <a href="logout.php">Log out</a>
+                {% else %}
+                <a href="index.php">Login</a>
+                <a href="register.php">Register</a>
+                {% endif %}
+            </div>
+            <div class="nav-user">{% if session.username %}<span>@{{ session.username }}</span>{% endif %}</div>
+        </nav>
+    </header>
+    <main>
+{% block main %}{% endblock %}
+    </main>
+    <footer>
+        <p>© 2026 - BlueX</p>
+    </footer>
+</body>
+</html>

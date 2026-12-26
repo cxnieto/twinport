@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block main %}
+<h2>Iniciar Sesión</h2>
+{% if error is not none %}<p class="error">Usuario o contraseña incorrecta.</p>{% endif %}
+<form action="login_process.php" method="POST">
+    <input type="hidden" name="csrf" value="{{ session.csrf }}">
+    <label>Usuario:</label>
+    <input type="text" name="username" required>
+    <label>Contraseña:</label>
+    <input type="password" name="password" required>
+    <button type="submit">Entrar</button>
+</form>
+<div class="buttons"><a href="register.php">Crear Cuenta</a></div>
+{% endblock %}

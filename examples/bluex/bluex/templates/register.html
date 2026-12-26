@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% set messages = {"exists": "El usuario ya existe.", "mismatch": "Las contraseñas no coinciden.", "empty": "Todos los campos son obligatorios."} %}
+{% block main %}
+<h2>Crear Cuenta</h2>
+{% if error is not none %}<p class="error">{{ messages.get(error, "") }}</p>{% endif %}
+<form action="register_process.php" method="POST">
+    <input type="hidden" name="csrf" value="{{ session.csrf }}">
+    <label>Usuario:</label>
+    <input type="text" name="username" maxlength="20" required>
+    <label>Contraseña:</label>
+    <input type="password" name="password" required>
+    <label>Confirmar Contraseña:</label>
+    <input type="password" name="password2" required>
+    <button type="submit">Registrarse</button>
+</form>
+<div class="buttons"><a href="index.php">Ya tengo cuenta</a></div>
+{% endblock %}

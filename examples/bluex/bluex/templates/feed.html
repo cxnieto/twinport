@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block main %}
+<h2>{{ title }}</h2>
+{% for post in posts %}
+<div class="post">
+    <strong>@{{ post.username }}</strong>
+    <p>{{ post.content }}</p>
+    <small>{{ post.created_at }}</small>
+    {% if session.user_id == post.user_id %}
+    <form class="delete-form" action="delete_post.php" method="POST" onsubmit="return confirm('¿Seguro que deseas borrar este tuit?')">
+        <input type="hidden" name="csrf" value="{{ session.csrf }}">
+        <input type="hidden" name="id" value="{{ post.id }}">
+        <button class="delete-btn" type="submit">Borrar</button>
+    </form>
+    {% endif %}
+</div>
+{% endfor %}
+{% endblock %}

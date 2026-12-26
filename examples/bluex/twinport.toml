@@ -1,0 +1,20 @@
+start = "/index.php"
+
+[old]
+url = "http://127.0.0.1:8091"
+start = "php -S 127.0.0.1:8091 -t legacy"
+reset = "python reset.py data/old.db"
+env = { LEGACY_DSN = "sqlite:../data/old.db" }
+
+[new]
+url = "http://127.0.0.1:8092"
+start = "python -m uvicorn bluex.app:app --port 8092"
+reset = "python reset.py data/new.db"
+env = { BLUEX_DB = "data/new.db" }
+
+[cookies]
+PHPSESSID = "session"
+
+[[login]]
+submit = 0
+values = { username = "ana", password = "clave1" }

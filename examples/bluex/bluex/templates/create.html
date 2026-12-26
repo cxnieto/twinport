@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block main %}
+<h2>Crear Tuit</h2>
+<form id="tuit-form" action="post_process.php" method="POST">
+    <input type="hidden" name="csrf" value="{{ session.csrf }}">
+    <label>¿Qué estás pensando?</label>
+    <textarea id="content" name="content" rows="4" required></textarea>
+    <p id="counter">140</p>
+    <button type="submit">Publicar</button>
+</form>
+<script src="js/script.js"></script>
+{% endblock %}

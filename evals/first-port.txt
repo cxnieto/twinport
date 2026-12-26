@@ -1,0 +1,63 @@
+
+100 sessions, 1200 actions, 11 differences
+
+1. POST /register_process.php
+   status: 302 became 500
+   location: 'feed.php' became ''
+   kind: 'text/html' became 'text/plain'
+   to see it: visit /index.php -> link 3 -> submit 0 (username="o'neil", password='xx…', password2='xxx…')
+
+2. POST /delete_post.php
+   status: 302 became 422
+   location: 'feed.php' became ''
+   kind: 'text/html' became 'application/json'
+   to see it: visit /index.php -> submit 0 (username='ana', password='clave1') -> submit 0 (id='abc')
+
+3. POST /login_process.php
+   status: 302 became 500
+   location: 'index.php?error=1' became ''
+   kind: 'text/html' became 'text/plain'
+   to see it: visit /index.php -> link 2 -> submit 0 (username='ana', password='xx…')
+
+4. GET /login_process.php
+   status: 302 became 405
+   location: 'feed.php' became ''
+   kind: 'text/html' became 'application/json'
+   to see it: visit /login_process.php
+
+5. POST /delete_post.php
+   kind: 'text/html' became 'application/json'
+   page: only in the old one: text La sesión expiró. Vuelve atrás y recarga la página.
+   to see it: visit /index.php -> submit 0 (username='ana', password='clave1') -> submit 0 (without csrf)
+
+6. GET /delete_post.php
+   status: 302 became 405
+   location: 'index.php' became ''
+   kind: 'text/html' became 'application/json'
+   to see it: visit /delete_post.php
+
+7. GET /register_process.php
+   status: 302 became 405
+   location: 'feed.php' became ''
+   kind: 'text/html' became 'application/json'
+   to see it: visit /register_process.php
+
+8. GET /post_process.php
+   status: 302 became 405
+   location: 'index.php' became ''
+   kind: 'text/html' became 'application/json'
+   to see it: visit /post_process.php
+
+9. POST /login_process.php
+   kind: 'text/html' became 'application/json'
+   page: only in the old one: text La sesión expiró. Vuelve atrás y recarga la página.
+   to see it: visit /index.php -> submit 0 (username='luis', password='clave1 ', without csrf)
+
+10. POST /register_process.php
+   location: 'register.php?error=empty' became 'feed.php'
+   to see it: visit /index.php -> link 4 -> submit 0 (username="o'neil", password='0', password2='0')
+
+11. POST /post_process.php
+   kind: 'text/html' became 'application/json'
+   page: only in the old one: text La sesión expiró. Vuelve atrás y recarga la página.
+   to see it: visit /index.php -> submit 0 (username='ana', password='clave1') -> visit /create_tuit.php -> submit 0 (content='\t', without csrf)
