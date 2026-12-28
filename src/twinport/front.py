@@ -9,7 +9,7 @@ import httpx
 HOP = {"connection", "keep-alive", "transfer-encoding", "content-encoding", "content-length", "host"}
 
 
-def handler(old, new, moved):
+def handler(old, new, moved, watch=None):
     client = httpx.Client(timeout=30, trust_env=False)
 
     class Front(BaseHTTPRequestHandler):
@@ -25,6 +25,8 @@ def handler(old, new, moved):
             for key, value in answer.headers.multi_items():
                 if key.lower() not in HOP:
                     self.send_header(key, value.removeprefix(base) if key.lower() == "location" else value)
+            for key, value in watch(self.headers, self.command, self.path, body, answer) if watch else []:
+                self.send_header(key, value)
             self.send_header("x-served-by", "new" if base == new else "old")
             self.send_header("content-length", str(len(answer.content)))
             self.end_headers()

@@ -70,6 +70,14 @@ PHPSESSID = "session"        # the same cookie with a new name
 
 `twinport check app.toml --save found.json` writes the differences, and `twinport replay app.toml found.json` tells you which ones are fixed.
 
+**With real use.** Random sessions miss what needs a rare combination. `twinport record app.toml real.json` opens the old app at another address and writes down what you, or a few testers, do in it. `twinport replay app.toml real.json` plays it against both:
+
+```
+different  visitor 1: 9 actions -> POST /login_process.php: status: 302 became 500
+```
+
+Passwords are replaced by others of the same length, and form tokens are not kept. The rest of what is typed is written as it is, so use test data. Each visitor is played alone, on fresh data.
+
 `twinport serve app.toml` puts both apps behind one address. Add `moved = ["/feed.php", "/api/*"]` and those paths go to the new app while the rest stays on the old one.
 
 ## Limits
@@ -77,4 +85,5 @@ PHPSESSID = "session"        # the same cookie with a new name
 - **It does not translate code.** You, or a model, write the new version. This tells you if it is right.
 - HTML apps with links and forms. It does not run JavaScript, so a single-page app needs another tool.
 - Use a copy of the data. It submits every form it finds, including the ones that delete.
+- `record` skips file uploads and requests made by JavaScript, and says how many.
 - `serve` does not share logins between the two apps.

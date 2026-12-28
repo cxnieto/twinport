@@ -21,11 +21,19 @@ class Page(HTMLParser):
         if tag == "a" and given.get("href"):
             self.links.append(given["href"])
         elif tag == "form":
-            self.form = {"action": given.get("action", ""), "method": given.get("method", "get").upper(), "fields": {}, "hidden": {}}
+            self.form = {
+                "action": given.get("action", ""),
+                "method": given.get("method", "get").upper(),
+                "fields": {},
+                "hidden": {},
+                "secret": set(),
+            }
             self.forms.append(self.form)
         elif self.form is not None and given.get("name") and tag in ("input", "textarea", "select"):
             kind = "hidden" if given.get("type") == "hidden" else "fields"
             self.form[kind][given["name"]] = given.get("value", "")
+            if given.get("type") == "password":
+                self.form["secret"].add(given["name"])
 
     def handle_endtag(self, tag):
         if tag not in VOID:

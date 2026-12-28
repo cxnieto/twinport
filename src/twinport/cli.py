@@ -34,6 +34,11 @@ def main(argv=None):
     replay = commands.add_parser("replay", help="play saved differences again")
     replay.add_argument("config")
     replay.add_argument("file")
+    watch = commands.add_parser("record", help="write down what a person does in the old app, for `replay`")
+    watch.add_argument("config")
+    watch.add_argument("file")
+    watch.add_argument("--port", type=int, default=8080)
+    watch.add_argument("--keep-passwords", action="store_true", help="write them as they are; without it they are replaced")
     route = commands.add_parser("serve", help="one address in front of both apps; send each path to one of them")
     route.add_argument("config")
     route.add_argument("--port", type=int, default=8080)
@@ -43,13 +48,18 @@ def main(argv=None):
 
         return serve(args.config, args.port)
     old, new, config = load(args.config)
+    if args.command == "record":
+        from .record import record
+
+        return record(old, args.port, args.file, args.keep_passwords)
     with old, new:
         if args.command == "replay":
             left = 0
             for item, actions in saved(args.file):
                 still = first_difference(old, new, actions)
                 left += bool(still)
-                print(f"{'different' if still else 'same     '}  {item['where']}: {item['details'][0]}")
+                now = f" -> {still[1]}: {still[2][0]}" if still and still[2][0] != item["details"][0] else ""
+                print(f"{'different' if still else 'same     '}  {item['where']}: {item['details'][0]}{now}")
             return 1 if left else 0
 
         def report(done, count):

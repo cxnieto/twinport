@@ -1,4 +1,5 @@
 import http.server
+import json
 import threading
 
 import pytest
@@ -7,6 +8,7 @@ from twinport.check import App, first_difference, shrink
 from twinport.compare import differences, noise
 from twinport.front import handler
 from twinport.page import Page
+from twinport.record import Recorder
 from twinport.session import Action, Seen
 
 
@@ -88,3 +90,42 @@ def test_the_front_sends_each_path_to_its_app(site):
 def test_long_values_are_told_by_their_length():
     said = str(Action("submit", 0, (("username", "ana"), ("password", "x" * 73))))
     assert said == "submit 0 (username='ana', password='xxxx… 73 letters')"
+
+
+FORM = """<a href="/x">x</a><form action="/other" method="post"></form>
+<form action="/login" method="post"><input type="hidden" name="csrf" value="{}"><input name="user">
+<input type="password" name="word"><input type="checkbox" name="stay" value="1"></form>"""
+
+
+class Answer:
+    url = "http://old.test/login"
+
+    def __init__(self, text="", location=None):
+        self.text = text
+        self.headers = {"content-type": "text/html"} | ({"location": location} if location else {})
+
+
+def test_what_a_person_does_becomes_a_session(tmp_path):
+    recorder = Recorder(tmp_path / "real.json")
+    html = {"accept": "text/html", "content-type": "application/x-www-form-urlencoded"}
+    [(_, cookie)] = recorder(html, "GET", "/login?a=1", b"", Answer(FORM.format("t1")))
+    me = html | {"cookie": cookie.split(";")[0]}
+    assert recorder({"accept": "image/png", "cookie": me["cookie"]}, "GET", "/logo.png", b"", Answer()) == []
+    recorder(me, "POST", "/login", b"csrf=t1&user=ana&word=clave123", Answer(location="/home?ok=1"))
+    recorder(me, "GET", "/home?ok=1", b"", Answer("<p>hi</p>"))
+    recorder(me, "GET", "/x", b"", Answer())
+    recorder(me, "POST", "/upload", b"zz", Answer())
+    text = (tmp_path / "real.json").read_text("utf-8")
+    [visitor] = json.loads(text)
+    assert "clave123" not in text and "t1" not in text and recorder.skipped == 1
+    assert visitor["actions"] == [
+        ["visit", "/login?a=1", {}, []],
+        ["submit", 1, {"user": "ana", "word": "1secretx"}, ["stay"]],
+        ["visit", "/x", {}, []],
+    ]
+
+
+def test_the_same_password_is_replaced_in_the_same_way(tmp_path):
+    recorder = Recorder(tmp_path / "real.json")
+    a, b, c = recorder.hide("one long password"), recorder.hide("two"), recorder.hide("one long password")
+    assert a == c != b and len(a) == 17 and len(b) == 3
