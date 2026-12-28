@@ -2,6 +2,8 @@
 
 You rewrote an old web app. Does the new one do the same? twinport uses both at once, like a person would, and shows the shortest way to make them disagree.
 
+![twinport lists the differences between an old PHP app and its rewrite, with the steps to see each one](docs/demo.gif)
+
 ```
 POST /login_process.php
    status: 302 became 500

@@ -83,3 +83,8 @@ def test_the_front_sends_each_path_to_its_app(site):
     front = site.handler(handler(site(lambda p: "old"), site(lambda p: "new"), ["/feed", "/api/*"]))
     with httpx.Client(trust_env=False) as client:
         assert [client.get(front + p).text for p in ("/", "/feed", "/feed?x=1", "/api/1")] == ["old", "new", "new", "new"]
+
+
+def test_long_values_are_told_by_their_length():
+    said = str(Action("submit", 0, (("username", "ana"), ("password", "x" * 73))))
+    assert said == "submit 0 (username='ana', password='xxxx… 73 letters')"

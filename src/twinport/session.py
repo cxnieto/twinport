@@ -8,6 +8,11 @@ import httpx
 from .page import Page
 
 
+def brief(value: str) -> str:
+    """A long value as its start and its length, because the length is usually the reason of the difference."""
+    return repr(value if len(value) <= 40 else f"{value[:4]}… {len(value)} letters")
+
+
 @dataclass(frozen=True)
 class Action:
     """`visit` a URL, follow the n-th `link`, `submit` the n-th form with some values replaced, or press `back`."""
@@ -18,7 +23,7 @@ class Action:
     drop: tuple = ()
 
     def __str__(self):
-        extra = ", ".join([f"{k}={v!r}" for k, v in self.values] + [f"without {d}" for d in self.drop])
+        extra = ", ".join([f"{k}={brief(v)}" for k, v in self.values] + [f"without {d}" for d in self.drop])
         return f"{self.kind} {self.target}" + (f" ({extra})" if extra else "")
 
 
