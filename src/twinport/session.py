@@ -8,8 +8,10 @@ import httpx
 from .page import Page
 
 
-def brief(value: str) -> str:
+def brief(value: str | None) -> str:
     """A long value as its start and its length, because the length is usually the reason of the difference."""
+    if value is None:
+        return "not sent"
     return repr(value if len(value) <= 40 else f"{value[:4]}… {len(value)} letters")
 
 
@@ -74,7 +76,10 @@ class Player:
                 return None
             form = self.page.forms[action.target]
             method, url = form["method"], urljoin(self.url, form["action"] or self.url)
-            data = {k: v for k, v in (form["hidden"] | form["fields"] | dict(action.values)).items() if k not in action.drop}
+            filled = form["hidden"] | form["fields"] | dict(action.values)
+            data = {k: v for k, v in filled.items() if v is not None and k not in action.drop}
+        if not self.inside(url):
+            return None
         seen = self.send(action, method, url, data)
         for _ in range(5):
             if not seen[-1].location or urlsplit(seen[-1].location).netloc:
@@ -82,6 +87,11 @@ class Player:
             seen += self.send(action, "GET", urljoin(self.url, seen[-1].location), None)
         self.history.append((self.url, self.page))
         return seen
+
+    def inside(self, url):
+        """Other sites, mail addresses and scripts are not part of the app, and nothing is sent to them."""
+        to, home = urlsplit(url), urlsplit(self.base)
+        return not to.scheme and not to.netloc or (to.scheme, to.netloc) == (home.scheme, home.netloc)
 
     def send(self, action, method, url, data):
         response = self.http.request(method, url, params=data if method == "GET" and data else None, data=data if method != "GET" else None)

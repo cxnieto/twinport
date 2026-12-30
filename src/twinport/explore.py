@@ -1,6 +1,7 @@
 """Invents sessions by using the old app: what it links to and which forms it shows."""
 
 import random
+from urllib.parse import urljoin, urlsplit
 
 from .session import Action, Player
 
@@ -26,7 +27,7 @@ def next_action(page, known, rng, memory):
     if page.forms and roll < 0.55:
         index = rng.randrange(len(page.forms))
         form = page.forms[index]
-        values = tuple((f, value_for(f, rng, memory)) for f in form["fields"])
+        values = tuple((f, rng.choice(form["options"][f]) if f in form["options"] else value_for(f, rng, memory)) for f in form["fields"])
         drop = ()
         if rng.random() < 0.08:
             names = [*form["fields"], *form["hidden"]]
@@ -57,8 +58,9 @@ def invent(base, seed, length, start="/", logins=()):
             if "?" in player.url:
                 known.add(player.url)
             for link in [*player.page.links, *(f["action"] for f in player.page.forms if f["action"])]:
-                if "://" not in link and not link.startswith("#"):
-                    known.add("/" + link.lstrip("/"))
+                to = urlsplit(urljoin(player.url, link))
+                if player.inside(to.geturl()) and to.path:
+                    known.add(to.path + (f"?{to.query}" if to.query else ""))
             action = next_action(player.page, known, rng, memory)
             if player.play(action) is None:
                 continue

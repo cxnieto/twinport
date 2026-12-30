@@ -1,6 +1,7 @@
 """Puts both apps behind one address, so paths can move to the new app one at a time."""
 
 import tomllib
+from http.cookiejar import CookieJar, DefaultCookiePolicy
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
@@ -10,7 +11,9 @@ HOP = {"connection", "keep-alive", "transfer-encoding", "content-encoding", "con
 
 
 def handler(old, new, moved, watch=None):
-    client = httpx.Client(timeout=30, trust_env=False)
+    # Many people share this client, so it must not remember the cookies of any of them.
+    forget = CookieJar(DefaultCookiePolicy(allowed_domains=[]))
+    client = httpx.Client(timeout=30, trust_env=False, cookies=forget)
 
     class Front(BaseHTTPRequestHandler):
         protocol_version = "HTTP/1.1"
@@ -20,7 +23,10 @@ def handler(old, new, moved, watch=None):
             base = new if any(path == m or (m.endswith("*") and path.startswith(m[:-1])) for m in moved) else old
             body = self.rfile.read(int(self.headers.get("content-length", 0)))
             headers = [(k, v) for k, v in self.headers.items() if k.lower() not in HOP]
-            answer = client.request(self.command, base.rstrip("/") + self.path, content=body, headers=headers)
+            try:
+                answer = client.request(self.command, base.rstrip("/") + self.path, content=body, headers=headers)
+            except httpx.HTTPError as e:
+                return self.send_error(502, explain=f"The {'new' if base == new else 'old'} app did not answer: {type(e).__name__}")
             self.send_response(answer.status_code)
             for key, value in answer.headers.multi_items():
                 if key.lower() not in HOP:

@@ -10,8 +10,8 @@ STAMP = re.compile(r"\b\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}(:\d{2})?")
 class Page(HTMLParser):
     def __init__(self, text):
         super().__init__(convert_charrefs=True)
-        self.parts, self.links, self.forms, self.fields = [], [], [], {}
-        self.form = self.select = None
+        self.parts, self.links, self.forms = [], [], []
+        self.form = self.area = self.select = None
         self.feed(text)
         self.close()
 
@@ -27,21 +27,56 @@ class Page(HTMLParser):
                 "fields": {},
                 "hidden": {},
                 "secret": set(),
+                "options": {},
+                "buttons": set(),
             }
             self.forms.append(self.form)
-        elif self.form is not None and given.get("name") and tag in ("input", "textarea", "select"):
-            kind = "hidden" if given.get("type") == "hidden" else "fields"
-            self.form[kind][given["name"]] = given.get("value", "")
-            if given.get("type") == "password":
-                self.form["secret"].add(given["name"])
+        elif tag == "option" and self.select:
+            self.offer(self.select, given.get("value", ""), "selected" in given or not self.form["options"].get(self.select))
+        elif self.form is not None and given.get("name") and "disabled" not in given and tag in ("input", "textarea", "select", "button"):
+            self.control(tag, given["name"], given)
+
+    def offer(self, name, value, chosen):
+        """One more value that a person can pick for this field."""
+        self.form["options"].setdefault(name, []).append(value)
+        self.form["fields"][name] = value if chosen else self.form["fields"].get(name)
+
+    def control(self, tag, name, given):
+        """What a browser would send. None is a field that is not sent, such as a box without its mark."""
+        form, kind, value = self.form, given.get("type", "submit" if tag == "button" else "text").lower(), given.get("value", "")
+        if tag == "select":
+            self.select = name
+            form["fields"][name] = None
+        elif tag == "textarea":
+            self.area = name
+            form["fields"][name] = ""
+        elif kind == "hidden":
+            form["hidden"][name] = value
+        elif kind in ("checkbox", "radio", "submit"):
+            if kind == "checkbox":
+                form["options"].setdefault(name, [None])
+            if kind == "submit":
+                form["buttons"].add(name)
+            chosen = "checked" in given or kind == "submit" and len(form["buttons"]) == 1
+            self.offer(name, value if "value" in given or kind == "submit" else "on", chosen)
+        elif kind not in ("button", "reset", "image", "file"):
+            form["fields"][name] = value
+            if kind == "password":
+                form["secret"].add(name)
 
     def handle_endtag(self, tag):
         if tag not in VOID:
             self.parts.append((f"</{tag}>", ()))
+        if tag == "textarea":
+            self.area = None
+        elif tag in ("select", "form"):
+            self.select = None
         if tag == "form":
             self.form = None
 
     def handle_data(self, data):
+        if self.area and self.form:
+            self.form["fields"][self.area] += data if self.form["fields"][self.area] else data.removeprefix("\n")
         text = STAMP.sub("<time>", " ".join(data.split()))
         if text:
             self.parts.append(("text", text))

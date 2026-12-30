@@ -2,14 +2,16 @@ import http.server
 import json
 import threading
 
+import httpx
 import pytest
 
 from twinport.check import App, first_difference, shrink
 from twinport.compare import differences, noise
+from twinport.explore import invent
 from twinport.front import handler
 from twinport.page import Page
 from twinport.record import Recorder
-from twinport.session import Action, Seen
+from twinport.session import Action, Player, Seen
 
 
 def seen(body, status=200, location="", cookies=None):
@@ -129,3 +131,50 @@ def test_the_same_password_is_replaced_in_the_same_way(tmp_path):
     recorder = Recorder(tmp_path / "real.json")
     a, b, c = recorder.hide("one long password"), recorder.hide("two"), recorder.hide("one long password")
     assert a == c != b and len(a) == 17 and len(b) == 3
+
+
+def test_a_form_sends_what_a_browser_would():
+    form = Page(
+        '<form method="post"><textarea name="text">\nhello</textarea><select name="size">'
+        '<option value="s">S<option value="m" selected>M</select>'
+        '<input type="checkbox" name="news" value="yes"><input type="checkbox" name="terms" checked>'
+        '<input type="radio" name="pay" value="card"><input type="radio" name="pay" value="cash" checked>'
+        '<input name="off" value="x" disabled><button name="do" value="save">Save</button>'
+        '<button name="drop" value="1">Delete</button></form>'
+    ).forms[0]
+    sent = {k: v for k, v in form["fields"].items() if v is not None}
+    assert sent == {"text": "hello", "size": "m", "terms": "on", "pay": "cash", "do": "save"}
+    assert form["options"]["size"] == ["s", "m"] and form["options"]["news"] == [None, "yes"]
+
+
+def test_nothing_is_sent_to_other_sites(site):
+    asked = []
+    other = site(lambda path: asked.append(path) or "outside")
+    app = site(lambda path: f"<a href='{other}/x'>1</a><a href='mailto:a@b.c'>2</a><a href='/in'>3</a><form action='{other}/form'></form>")
+    player = Player(app)
+    player.play(Action("visit", "/"))
+    assert [player.play(Action("link", i)) is None for i in range(3)] == [True, True, False]
+    assert player.play(Action("submit", 0)) is None and not asked
+    for seed in range(5):
+        invent(app, seed, 12)
+    assert not asked
+
+
+def test_the_front_does_not_mix_the_sessions_of_two_people(site):
+    class Login(http.server.BaseHTTPRequestHandler):
+        def do_GET(self):
+            body = self.headers.get("cookie", "nobody").encode()
+            self.send_response(200)
+            self.send_header("set-cookie", "session=ana; Path=/")
+            self.send_header("content-length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+
+        def log_message(self, *_):
+            pass
+
+    app = site.handler(Login)
+    front = site.handler(handler(app, "http://127.0.0.1:9", ["/new*"]))
+    assert httpx.get(front + "/").text == "nobody"
+    assert httpx.get(front + "/").text == "nobody"
+    assert httpx.get(front + "/new").status_code == 502
